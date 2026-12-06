@@ -1,0 +1,32 @@
+# Tells python-example-repo that R code changed on main.
+#
+# The `paths` filter is the first usage saver: commits that only touch docs,
+# README, LICENSE, vignettes, etc. never start this workflow, so Claude is
+# never invoked for them. Add or remove paths to match what counts as "code".
+#
+# No Claude usage happens here; this job only sends an event.
+
+name: Notify Python translation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "R/**"
+      - "src/**"
+      - "DESCRIPTION"
+      - "NAMESPACE"
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send r-source-changed event to python-example-repo
+        env:
+          # Fine-grained PAT with Contents: read & write on python-example-repo.
+          GH_TOKEN: ${{ secrets.PYTHON_REPO_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/RtoPythonTranslationTest/python-example-repo/dispatches \
+            -f event_type=r-source-changed \
+            -f "client_payload[before]=${{ github.event.before }}" \
+            -f "client_payload[after]=${{ github.sha }}"
